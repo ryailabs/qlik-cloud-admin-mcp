@@ -90,6 +90,39 @@ def test_credential_names_appear_only_in_redaction_and_ignore_lists():
     assert not offenders, offenders
 
 
+def test_a_present_api_key_is_reported_as_ignored(monkeypatch):
+    """v0.2.0's credential must announce itself as dead, not fail silently."""
+    from qlik_admin_mcp.config import ignored_credential_vars
+
+    monkeypatch.delenv("QLIK_API_KEY", raising=False)
+    assert list(ignored_credential_vars()) == []
+
+    monkeypatch.setenv("QLIK_API_KEY", "eyJsomething-that-looks-like-a-key")
+    assert "QLIK_API_KEY" in list(ignored_credential_vars())
+
+
+async def test_an_api_key_in_the_environment_is_never_sent(client, monkeypatch):
+    """A leftover QLIK_API_KEY must not reach the tenant in any form.
+
+    Verified live too, but pinned here so a future change that reads the variable
+    back in fails offline rather than on someone's tenant.
+    """
+    secret = "eyJapi-key-that-must-never-be-sent"
+    monkeypatch.setenv("QLIK_API_KEY", secret)
+
+    with respx.mock(base_url=TENANT) as mock:
+        route = mock.get("/api/v1/users/me").mock(
+            return_value=httpx.Response(200, json={"id": "u1"})
+        )
+        await client.get("/api/v1/users/me")
+
+    request = route.calls[0].request
+    assert secret not in str(request.headers)
+    assert secret not in (request.content or b"").decode("utf-8", "replace")
+    # Authentication came from the session provider, not the environment.
+    assert request.headers["Authorization"].endswith("access-token-aaaaaaaaaaaa")
+
+
 async def test_403_produces_exactly_one_request(client):
     with respx.mock(base_url=TENANT) as mock:
         route = mock.get("/api/v1/apps/x").mock(return_value=httpx.Response(403))
