@@ -34,7 +34,7 @@ def register_tools(
     Tools are registered even when configuration is missing, so the explanation
     reaches the user in the conversation instead of only in a log file.
     """
-    from . import assistants, data_products, governance, rest
+    from . import assistants, governance, rest
     from . import session as session_tools
 
     guard = _make_guard(config_error)
@@ -42,7 +42,6 @@ def register_tools(
     rest.register(mcp, client=client, guard=guard)
     governance.register(mcp, client=client, guard=guard)
     assistants.register(mcp, client=client, guard=guard)
-    data_products.register(mcp, client=client, guard=guard)
 
 
 def _make_guard(config_error: str | None) -> Callable[[], str | None]:

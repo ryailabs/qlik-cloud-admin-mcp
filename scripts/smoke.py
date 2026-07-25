@@ -28,7 +28,7 @@ from qlik_admin_mcp.auth.storage import SessionStore  # noqa: E402
 from qlik_admin_mcp.client import QlikClient, configure_logging  # noqa: E402
 from qlik_admin_mcp.config import Config  # noqa: E402
 from qlik_admin_mcp.errors import QlikError  # noqa: E402
-from qlik_admin_mcp.tools.data_products import QLIK_MAIN_TAB  # noqa: E402
+from qlik_admin_mcp.scripting import QLIK_MAIN_TAB  # noqa: E402
 
 failures: list[str] = []
 

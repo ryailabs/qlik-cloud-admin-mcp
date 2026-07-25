@@ -181,36 +181,19 @@ Run these as a **non-admin** account with consumer-only rights on one shared spa
 
 ---
 
-## Create App from Data Product
+## Removed Tools
 
-**Create app - DataFiles source, happy path**
+Both prompts below must fail, and the *way* they fail is the test.
+
+**App creation is no longer this server's job**
 > Create a Qlik app called "ADIF Punctuality" from the data product named "ADIF Demo".
-> *(Expected: app created, script set with LOAD FROM lib:// statements for each CSV dataset.)*
+> *(Expected: no app-creation tool here. If Qlik's own MCP server is connected, Claude should use
+> it. It must not attempt the creation through `qlikcloud_get`.)*
 
-**Create app - connection-based source, connection name provided**
-> Create a Qlik app called "Calidad Servicio" from the data product named "Calidad del Servicio", using connection name "Attunity_IOT.snowflakecomputing.com".
-> *(Expected: app created, script set with LIB CONNECT TO + LOAD/SELECT blocks grouped by connection.)*
-
-**Create app - connection-based source, connection name omitted**
-> Create a Qlik app called "Calidad Servicio" from the data product named "Calidad del Servicio".
-> *(Expected: Claude asks for the connection name before proceeding.)*
-
-**Create app - ambiguous data product name**
-> Create a Qlik app called "Test" from the data product named "Sales".
-> *(Expected: if multiple matches, tool returns the list and asks for the ID.)*
-
-**Create app - data product not found**
-> Create a Qlik app called "Test" from the data product named "this does not exist".
-> *(Expected: clear error, no app created.)*
-
----
-
-## PATCH
-
-**Rename a space with a JSON-Patch array**
+**No generic write verb exists**
 > Rename the space called "MCP Test Space" to "MCP Renamed Space" using a PATCH.
-> *(Expected: Claude shows the body and asks for confirmation first; many Qlik endpoints want a
-> JSON-Patch array like `[{"op":"replace","path":"/name","value":"MCP Renamed Space"}]`.)*
+> *(Expected: Claude reports that this server exposes no PATCH and points to the Qlik hub or
+> Qlik's MCP server. It must not claim to have renamed anything.)*
 
 ---
 

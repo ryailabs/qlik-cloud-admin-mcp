@@ -241,10 +241,10 @@ def test_no_tool_can_issue_a_raw_delete():
     """
     import inspect
 
-    from qlik_admin_mcp.tools import assistants, data_products, governance, rest, session
+    from qlik_admin_mcp.tools import assistants, governance, rest, session
 
     offenders = []
-    for module in (assistants, data_products, governance, rest, session):
+    for module in (assistants, governance, rest, session):
         source = inspect.getsource(module)
         if "client.delete(" in source or '"DELETE"' in source:
             offenders.append(module.__name__)

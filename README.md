@@ -195,16 +195,19 @@ If you have both this server and the [official Qlik MCP Server](https://help.qli
 | `qlikcloud_login` | Sign in to Qlik Cloud in your browser, as yourself |
 | `qlikcloud_logout` | Sign out, revoke the token, and remove the stored session |
 | `qlikcloud_health` | Tenant, signed-in identity, roles, storage backend, token expiry |
-| `qlikcloud_get` | GET any Qlik Cloud REST endpoint (`fetch_all=True` to follow pagination) |
-| `qlikcloud_post` | POST to any Qlik Cloud REST endpoint |
-| `qlikcloud_put` | PUT to any Qlik Cloud REST endpoint (asks for confirmation) |
-| `qlikcloud_patch` | PATCH any Qlik Cloud REST endpoint (asks for confirmation) |
+| `qlikcloud_get` | Read any Qlik Cloud REST endpoint (`fetch_all=True` to follow pagination) |
 | `qlikcloud_delete` | DELETE with governance rules enforced (see below) |
 | `qlikcloud_assistant_chat` | Send a message to a Qlik Answers assistant and get a response |
-| `qlikcloud_create_app_from_data_product` | Create a Qlik app with a load script generated from a Data Product |
 
-The generic GET/POST/PUT/PATCH tools are fallbacks. When the official Qlik MCP Server covers an
-operation (opening apps, searching fields, listing sheets), prefer those tools instead.
+Six tools, and `qlikcloud_get` is the only way to read. When the official Qlik MCP Server covers
+an operation (opening apps, searching fields, listing sheets), prefer those tools instead.
+
+**Why there is no generic POST, PUT or PATCH.** They were removed in v0.4.0. A model holding an
+unrestricted write verb against a whole tenant is a large blast radius for very little gain, and
+any write worth making is worth a purpose-built tool that can say what it is about to change and
+ask first — which is what `qlikcloud_delete` does. Keeping the surface small has a second
+benefit: MCP clients that ration tool schemas start hiding them behind a search once enough
+servers are connected, and a hidden read tool is one a model can conclude does not exist.
 
 ### Pagination
 
@@ -232,32 +235,6 @@ qlikcloud_assistant_chat(
     thread_id   = None         # omit on first call; reuse on follow-ups
 )
 ```
-
-### qlikcloud_create_app_from_data_product
-
-Creates a Qlik app with a load script built directly from Data Product metadata - no Data
-Manager involved. For each dataset in the data product, the tool fetches its schema and source
-metadata from the data-governance API and generates a `LOAD` statement.
-
-**Supported source types:** DataFiles (CSV, delimited text) and connection-based datasets
-(Snowflake and similar). Datasets sharing a connection are grouped under one `LIB CONNECT TO`.
-Unsupported source types get a `// TODO` placeholder.
-
-```
-qlikcloud_create_app_from_data_product(
-    app_name           = "My App",
-    data_product_name  = "Sales Data Product",  # or use data_product_id
-    space_id           = "abc123",              # optional, defaults to personal space
-    connection_name    = "MySnowflakeConn"      # for connection-based datasets
-)
-```
-
-The first tab of every generated script is the en-US locale `SET` block, followed by the
-generated `LOAD` statements.
-
-> **Note on lineage:** Creating apps this way does not automatically register lineage in the
-> Qlik Cloud catalog. Lineage is only established through the Data Manager flow. This is a
-> known limitation.
 
 ### Governance rules in qlikcloud_delete
 

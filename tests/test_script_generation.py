@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from qlik_admin_mcp.tools.data_products import (
+from qlik_admin_mcp.scripting import (
     QLIK_MAIN_TAB,
     build_csv_format,
     build_script,

@@ -1,4 +1,15 @@
-"""Generic REST tools: GET, POST, PUT, PATCH."""
+"""The generic REST read tool.
+
+Only GET is exposed. The write verbs were removed in v0.4.0: a model holding a
+general-purpose POST/PUT/PATCH against a whole tenant is a large blast radius for
+very little gain, and every write worth making is worth a purpose-built tool that
+can state what it is about to change. The client still has post/put/patch — the
+governed Recycle Bin move needs them — but nothing reaches them from a prompt
+without passing through a tool that governs the operation.
+
+Cutting them also shrinks the advertised tool surface, which is what lets a client
+present this server's tools without deferring their schemas behind a search.
+"""
 
 from __future__ import annotations
 
@@ -70,88 +81,3 @@ def register(
             return format_error(exc)
         return render(response)
 
-    @mcp.tool()
-    async def qlikcloud_post(path: str, body: str) -> str:
-        """Send a POST request to a Qlik Cloud API endpoint.
-
-        Runs as the signed-in Qlik Cloud user, with exactly their permissions.
-
-        Use this only when no tool in the official Qlik MCP Server covers the
-        operation. Prefer Qlik MCP tools for analytics operations such as opening
-        apps, searching fields, listing sheets, or reading app content.
-
-        Args:
-            path: API path, e.g. /api/v1/spaces. See https://qlik.dev/apis/rest/.
-            body: JSON body as a string, e.g. '{"name": "My Space", "type": "shared"}'
-        """
-        if (blocked := guard()) is not None:
-            return blocked
-        assert client is not None
-        parsed, error = parse_body(body)
-        if error:
-            return error
-        try:
-            response = await client.post(path, json_body=parsed)
-        except (QlikError, ValueError, PermissionError) as exc:
-            return format_error(exc)
-        return render(response)
-
-    @mcp.tool()
-    async def qlikcloud_put(path: str, body: str) -> str:
-        """Send a PUT request to a Qlik Cloud API endpoint.
-
-        Runs as the signed-in Qlik Cloud user, with exactly their permissions.
-
-        IMPORTANT: PUT overwrites the existing resource. Before calling this tool,
-        show the user what will be changed and the full body that will be sent, and
-        wait for explicit confirmation.
-
-        Use this only when no tool in the official Qlik MCP Server covers the
-        operation.
-
-        Args:
-            path: API path, e.g. /api/v1/spaces/abc123
-            body: JSON body as a string
-        """
-        if (blocked := guard()) is not None:
-            return blocked
-        assert client is not None
-        parsed, error = parse_body(body)
-        if error:
-            return error
-        try:
-            response = await client.put(path, json_body=parsed)
-        except (QlikError, ValueError, PermissionError) as exc:
-            return format_error(exc)
-        return render(response)
-
-    @mcp.tool()
-    async def qlikcloud_patch(path: str, body: str) -> str:
-        """Send a PATCH request to a Qlik Cloud API endpoint.
-
-        Runs as the signed-in Qlik Cloud user, with exactly their permissions.
-
-        Many Qlik endpoints expect a JSON-Patch **array**, for example
-        '[{"op": "replace", "path": "/name", "value": "New name"}]'. Others take a
-        plain object with the fields to change. Send whichever the endpoint documents;
-        this tool does not wrap or reshape the body.
-
-        IMPORTANT: PATCH modifies the resource. Before calling this tool, show the
-        user what will change and the full body that will be sent, and wait for
-        explicit confirmation.
-
-        Args:
-            path: API path, e.g. /api/v1/spaces/abc123
-            body: JSON body as a string — a JSON-Patch array or an object
-        """
-        if (blocked := guard()) is not None:
-            return blocked
-        assert client is not None
-        parsed, error = parse_body(body)
-        if error:
-            return error
-        try:
-            response = await client.patch(path, json_body=parsed)
-        except (QlikError, ValueError, PermissionError) as exc:
-            return format_error(exc)
-        return render(response)

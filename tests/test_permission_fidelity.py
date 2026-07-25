@@ -203,9 +203,6 @@ async def test_denied_paths_refused_by_every_generic_tool(registered, path):
     mcp, _ = registered
     calls = [
         ("qlikcloud_get", {"path": path}),
-        ("qlikcloud_post", {"path": path, "body": "{}"}),
-        ("qlikcloud_put", {"path": path, "body": "{}"}),
-        ("qlikcloud_patch", {"path": path, "body": "{}"}),
         ("qlikcloud_delete", {"path": path}),
     ]
     for tool, args in calls:
@@ -226,7 +223,7 @@ async def test_no_tool_output_can_contain_the_access_token(registered):
         for tool, args in [
             ("qlikcloud_get", {"path": "/api/v1/spaces"}),
             ("qlikcloud_health", {}),
-            ("qlikcloud_post", {"path": "/api/v1/spaces", "body": "{}"}),
+            ("qlikcloud_delete", {"path": "/api/v1/apps/APP1"}),
         ]:
             assert sentinel not in str(await mcp.call_tool(tool, args))
 

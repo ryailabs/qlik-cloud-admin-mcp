@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.4.0 - 2026-07-25
+
+### Breaking
+- **The generic write verbs are gone.** `qlikcloud_post`, `qlikcloud_put` and `qlikcloud_patch`
+  were removed. An unrestricted write verb pointed at a whole tenant is a large blast radius in
+  exchange for very little that a purpose-built tool cannot do better, and a purpose-built tool
+  can state what it is about to change and ask first. The HTTP client keeps its post/put/patch
+  methods — the governed Recycle Bin move is a PUT — but nothing reaches them from a prompt
+  except through a tool that governs the operation.
+- `qlikcloud_create_app_from_data_product` was removed: Qlik's own MCP server covers app
+  creation, and there is no reason to carry a second implementation. Its script builders survive
+  as `qlik_admin_mcp/scripting.py`, still tested, because the specced authoring tools generate
+  scripts too and `QLIK_MAIN_TAB` is a rule that outlives whatever calls it.
+
+Six tools remain: `qlikcloud_login`, `qlikcloud_logout`, `qlikcloud_health`, `qlikcloud_get`,
+`qlikcloud_delete`, `qlikcloud_assistant_chat`.
+
+### Changed
+- `qlikcloud_get` now describes itself as the read tool — metadata, data model, lineage,
+  glossary, spaces, users — rather than as "send a GET request". A client that loads tool schemas
+  on demand searched this server, matched `qlikcloud_patch` and not `qlikcloud_get`, and a model
+  reported to the user that the server had no way to read anything while the read tool was
+  registered and working. Ten tools became six and the advertised description budget fell by
+  35%, which is the structural half of the same fix.
+
+### Added
+- `scripts/package_skill.sh` — packages `skills/<name>/` for upload. Claude Desktop and claude.ai
+  read skills from the signed-in account, not from disk, so distributing one there means
+  uploading a zip. Claude Code is the exception and reads `~/.claude/skills` directly.
+
 ## v0.3.0 - 2026-07-25
 
 ### Breaking
