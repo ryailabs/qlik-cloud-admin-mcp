@@ -38,6 +38,8 @@ def test_canonicalization(client, path, expected):
         "https://other.example.com/api/v1/spaces",
         "http://other.example.com/api/v1/spaces",
         "//evil.example.com/x",
+        "ws://other.example.com/api/v1/spaces",
+        "ftp://other.example.com/x",
         "/api/v1/../../oauth/token",
         "v1/../../etc/passwd",
         "",
@@ -47,6 +49,26 @@ def test_canonicalization(client, path, expected):
 def test_rejected_paths(client, path):
     with pytest.raises(ValueError):
         client.build_url(path)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        # Qlik's lineage endpoints embed a QRI, which contains "://" mid-path.
+        "/api/v1/lineage-graphs/nodes/qri:app:sense://APP1/overview",
+        "api/v1/lineage-graphs/nodes/qri:qdf:space://SPACE1/lineage",
+        "/api/v1/data-sets/qri:db:snowflake://host/table",
+    ],
+)
+def test_a_qri_inside_the_path_is_not_a_redirect(client, path):
+    """Regression: rejecting "://" anywhere made every lineage path unreachable.
+
+    A scheme only redirects the request when it starts the path. These stay on the
+    configured tenant, which is what the guard actually exists to enforce.
+    """
+    url = client.build_url(path)
+    assert url.startswith(TENANT + "/api/v1/")
+    assert "qri:" in url
 
 
 @pytest.mark.parametrize(

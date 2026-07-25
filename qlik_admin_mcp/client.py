@@ -42,6 +42,11 @@ MAX_PAGES_CEILING = 100
 MAX_TOTAL_ITEMS = 5000
 MAX_MERGED_CHARS = 200_000
 
+# A URL scheme, but only where it would actually redirect the request: at the very
+# start of the path. Matching "://" anywhere also rejected Qlik's lineage paths,
+# which embed a QRI like qri:app:sense://<appId> mid-path.
+_SCHEME_PREFIX = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.\-]*://")
+
 # Endpoints tools must never reach. Not about privilege escalation - the token
 # cannot exceed the user either way - but about minting or reading a durable
 # credential that would then land in a chat log.
@@ -127,7 +132,11 @@ class QlikClient:
         raw = (path or "").strip()
         if not raw:
             raise ValueError("path must not be empty")
-        if "://" in raw or raw.startswith("//"):
+        # A scheme only redirects the request when it *starts* the path. "://" can
+        # appear legitimately inside a segment: Qlik's lineage endpoints embed a QRI
+        # such as .../nodes/qri:app:sense://<appId>/overview, and rejecting those
+        # made every lineage path unreachable.
+        if raw.startswith("//") or _SCHEME_PREFIX.match(raw):
             raise ValueError(
                 f"path must be a tenant-relative path such as /api/v1/spaces, not a full "
                 f"URL ({raw[:60]!r}). This server only talks to {self._config.tenant_url}."
