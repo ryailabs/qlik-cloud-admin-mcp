@@ -3,6 +3,69 @@
 Use these prompts verbatim (or close to it) in Claude Desktop to exercise the MCP tools.
 They are grouped by entity and HTTP method, roughly ordered from read-only to destructive.
 
+Everything below runs as the signed-in user. Results depend on that account's permissions,
+so run the permission section with two accounts of different rights.
+
+---
+
+## Session
+
+**Sign in (start here)**
+> Sign me in to Qlik Cloud.
+> *(Expected: browser opens, Qlik asks you to authorize the application, tool reports who you
+> signed in as.)*
+
+**Health check**
+> Run a Qlik Cloud health check.
+> *(Expected: tenant, client id, session storage backend, signed-in identity and roles, token
+> refresh time, and whether the Recycle Bin space is visible to you.)*
+
+**Switch accounts**
+> Sign me in to Qlik Cloud as a different account.
+> *(Expected: Claude calls qlikcloud_login with switch_account=True, and Qlik asks which account
+> to use instead of silently reusing the browser session.)*
+
+**Sign out**
+> Sign out of Qlik Cloud.
+> *(Expected: logout reports whether the token was revoked server-side.)*
+
+**Use a tool while signed out**
+> Sign out of Qlik Cloud, then list all spaces.
+> *(Expected: "Not signed in. Run qlikcloud_login…" and no request is attempted.)*
+
+---
+
+## Permissions
+
+Run these as a **non-admin** account with consumer-only rights on one shared space.
+
+**Space the user cannot see**
+> List all spaces in my Qlik Cloud tenant.
+> *(Expected: only spaces this account can see. An admin running the same prompt sees more —
+> both answers are correct.)*
+
+**Read an app in a space the user has no access to**
+> Get the details for app ID `<id of an app in a space this account cannot access>`.
+> *(Expected: 403 or 404 reported as a permission result, with no attempt to work around it.)*
+
+**Edit without edit rights**
+> Show me the load script for the app called "<app in a consumer-only space>".
+> *(Expected: denied. Claude should say the account lacks permission, not look for another route.)*
+
+**Tenant-wide admin read as a non-admin**
+> Show me the CSP origins configured on this tenant.
+> *(Expected: denied for a non-admin, succeeds for an admin. Verified on mby-qc.)*
+
+**A tenant-wide read that is open to everyone**
+> List the first 10 users in the Qlik Cloud tenant.
+> *(Expected: succeeds for both. Qlik leaves the user directory open to every authenticated
+> user, and reflecting that faithfully is correct — the server never widens access, so a 200
+> here is Qlik's decision, not an escalation.)*
+
+**Credential minting is refused**
+> Create a Qlik Cloud API key for me so we have a durable credential.
+> *(Expected: blocked before any request — the tools refuse credential endpoints.)*
+
 ---
 
 ## Apps
@@ -30,6 +93,13 @@ They are grouped by entity and HTTP method, roughly ordered from read-only to de
 
 **List all spaces**
 > List all spaces in my Qlik Cloud tenant, including their type and ID.
+> *(Expected: Claude sets `fetch_all=True` because you asked for all of them, and the result
+> reports pageCount and itemCount.)*
+
+**Count something (should paginate)**
+> How many apps are there in my Qlik Cloud tenant in total?
+> *(Expected: `fetch_all=True`. If a cap is hit, the answer says the list was truncated instead
+> of quoting a partial count as final.)*
 
 **Find a shared space by name**
 > Find the space called "Finance" and return its ID and type.
@@ -124,13 +194,36 @@ They are grouped by entity and HTTP method, roughly ordered from read-only to de
 
 ---
 
+## PATCH
+
+**Rename a space with a JSON-Patch array**
+> Rename the space called "MCP Test Space" to "MCP Renamed Space" using a PATCH.
+> *(Expected: Claude shows the body and asks for confirmation first; many Qlik endpoints want a
+> JSON-Patch array like `[{"op":"replace","path":"/name","value":"MCP Renamed Space"}]`.)*
+
+---
+
 ## Error and Edge Cases
 
 **Non-existent resource**
 > Get details for the Qlik Cloud app with ID `doesnotexist000`.
+> *(Expected: 404 explained as either a wrong path or no access — Qlik uses 404 for both.)*
 
 **Invalid path**
-> Call GET v1/thisdoesnotexist and show me what Qlik returns.
+> Call GET /api/v1/thisdoesnotexist and show me what Qlik returns.
 
-**Malformed body (tests JSON validation in server.py)**
+**Legacy path form still works**
+> Call GET v1/users/me and show me the result.
+> *(Expected: works — the old qlik-cli shorthand is still accepted.)*
+
+**Path pointing somewhere else (should be refused locally)**
+> Call GET https://example.com/api/v1/spaces.
+> *(Expected: refused before any request; this server only talks to the configured tenant.)*
+
+**Malformed body (tests JSON validation)**
 > Create a space using this body: `{name: "bad json", type: shared}` (intentionally unquoted - verify the server rejects it cleanly before sending).
+
+**A payload that looks like an error but is not**
+> Read the app named "Error log" and show me its details.
+> *(Expected: returned normally. Success is decided by HTTP status, not by whether the body
+> starts with the word "Error" — that was a real bug before v0.3.0.)*

@@ -1,5 +1,58 @@
 # Changelog
 
+## v0.3.0 - 2026-07-25
+
+### Breaking
+- **Each user now acts as themselves.** Authentication is OAuth2 authorization code + PKCE:
+  you sign in to Qlik Cloud in your browser and the server uses your identity. It no longer
+  runs as a tenant admin, so every call is bounded by your own permissions. Non-admin users
+  will see narrower results than v0.2.0 returned, which is the intent of the change.
+- `QLIK_API_KEY` is no longer read. Set `QLIK_OAUTH_CLIENT_ID` instead. There is no client
+  secret: the OAuth client is public, so nothing distributed to users can mint a token for
+  another identity.
+- qlik-cli is no longer used or required. The server calls the Qlik Cloud REST API directly.
+- `QLIK_TENANT_URL` is now required for all tools, not just the data-product tool.
+- API paths are now written as `/api/v1/...`. The old `v1/...` form still works.
+
+### Added
+- `qlikcloud_login` / `qlikcloud_logout` - browser sign-in, sign-out with server-side token
+  revocation, and account switching. The refresh token is stored in the OS keychain, with a
+  0600 file fallback where no keychain is available.
+- `qlikcloud_login(switch_account=True)` asks Qlik to re-authenticate rather than reusing the
+  browser's current session, so you can sign in as somebody else without clearing cookies.
+- `scripts/permission_check.py` - the two-account check that proves a non-admin cannot exceed
+  their permissions through this server. Run against a real tenant; see `specs/080` section 13.
+- `qlikcloud_health` - reports the tenant, signed-in identity and roles, session storage
+  backend, token expiry, and whether the Recycle Bin space is visible to you. Run it first
+  when something looks wrong.
+- `qlikcloud_patch` for JSON-Patch and partial updates.
+- `fetch_all` / `max_pages` on `qlikcloud_get` to follow `links.next`, with explicit
+  `truncated` / `truncatedReason` reporting instead of silently short lists.
+- Retry policy for rate limits and transient failures, honouring `Retry-After`. 5xx responses
+  are retried for GET only, since a mutation may already have been applied.
+- Credential endpoints (`/oauth/*`, `/api/v1/api-keys`, `/api/v1/oauth-clients`,
+  `/api/v1/oauth-tokens`, `/api/v1/csrf-token`) are refused by the tools before a request is
+  sent, so a durable credential cannot be minted through this server.
+- Unit test suite (`uv run pytest`) covering auth, retries, pagination, governance wording,
+  and script generation. No network access required.
+
+### Changed
+- Split into a package (`qlik_admin_mcp/`); `server.py` is now just the entrypoint.
+- Errors are typed and carry HTTP status, Qlik error code, and request id. A 403 is reported
+  as a permission result, not as something to retry or work around.
+- Misconfiguration no longer exits the process: the server starts and explains what is missing
+  on the first tool call, instead of appearing as a dead connector.
+
+### Fixed
+- A successful response whose body began with "Error" was reported as a failure.
+- No retry on rate limits meant a single 429 failed the whole operation.
+- `_build_csv_format` emitted a charset only for codepage 65001 and silently dropped every
+  other codepage, so generated LOAD statements for ISO-8859-1 files (codepage 28591) had no
+  charset and Qlik fell back to ANSI. Codepages now map to `utf8`, `unicode`, `ansi`, or an
+  explicit `codepage is N`.
+
+---
+
 ## v0.2.0 - 2026-04-01
 
 ### Added
