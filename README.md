@@ -281,6 +281,24 @@ performed by an admin being the one signed in.
 
 ---
 
+## Companion skill: model archaeology
+
+`skills/qlik-model-archaeology/` is a Claude skill that turns these tools into a workflow for
+making sense of a badly documented app: map the data model, work out what `DATE3` and `COS`
+actually mean from glossary, lineage and script evidence, and produce a data dictionary.
+
+Install it by copying or symlinking it where Claude looks for skills:
+
+```bash
+mkdir -p ~/.claude/skills
+ln -s "$PWD/skills/qlik-model-archaeology" ~/.claude/skills/qlik-model-archaeology
+```
+
+It works with the tools listed above - no extra setup - because the evidence it relies on is all
+reachable over REST. Its central rule is that a *retrieved* answer (a verified glossary term, a
+source column name) is reported differently from an *inferred* one, and that "I cannot determine
+this, ask this steward" is a valid and preferred answer when the evidence is not there.
+
 ## API Path Format
 
 Paths are ordinary Qlik Cloud REST paths:
