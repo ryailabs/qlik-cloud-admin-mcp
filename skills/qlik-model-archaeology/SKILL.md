@@ -23,6 +23,13 @@ paragraph of pattern-matching, and presenting the two the same way destroys the 
 3. If the user is not signed in, `qlikcloud_login`. To act as a different account,
    `qlikcloud_login(switch_account=True)`.
 
+**`qlikcloud_get` is the read tool, and it always exists** — every recipe here goes through
+it. Some clients load tool schemas on demand, so it may not appear in a list of visible tools
+and a keyword search for it may come back empty. **That is not evidence it is missing.** Look
+it up by its exact name, or simply call it. Only an error returned by an actual call tells you
+anything; never announce to the user that this server has no way to read data, and never fall
+back to asking them to paste a data model in by hand before you have tried the call.
+
 ## Stage 1 — Triage (fast, read-only, no confirmation needed)
 
 One call does most of it: `qlikcloud_get("/api/v1/apps/{id}/data/metadata")` returns every table

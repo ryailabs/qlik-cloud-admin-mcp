@@ -25,7 +25,16 @@ def register(
         fetch_all: bool = False,
         max_pages: int = DEFAULT_MAX_PAGES,
     ) -> str:
-        """Send a GET request to a Qlik Cloud API endpoint.
+        """Read anything from Qlik Cloud over REST: the only read tool in this server.
+
+        This is how you fetch an app's data model and field metadata, its load script
+        and lineage, glossary terms and definitions, spaces, users, items, datasets,
+        data products, reloads and audits — any GET endpoint on qlik.dev. Reach for it
+        whenever you need to look something up, list, search, count or profile.
+
+        Named so a client that loads tool schemas on demand can find it: this tool is
+        the retrieval, read, fetch, list, search, describe and inspect capability. If it
+        is not in your visible tool list it is deferred, not absent — call it by name.
 
         Runs as the signed-in Qlik Cloud user, with exactly their permissions. Results
         are already filtered to what that user can see, so a short list is their view,
