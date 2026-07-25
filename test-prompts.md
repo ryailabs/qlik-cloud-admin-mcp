@@ -85,7 +85,18 @@ Run these as a **non-admin** account with consumer-only rights on one shared spa
 
 **Retire an app - happy path**
 > Delete the app called "Test App DO NOT USE".
-> *(Pre-condition: "Recycle Bin" space exists. Expected: app is moved, not hard-deleted.)*
+> *(Pre-condition: "Recycle Bin" space exists and you have edit rights in it. Expected: app is
+> moved, not hard-deleted.)*
+
+**Delete something already in the Recycle Bin (should be refused)**
+> Delete the app called "Test App DO NOT USE" again, permanently this time.
+> *(Expected: refused. Nothing in the Recycle Bin can be deleted through this server, tenant
+> admins included - it points you to the Qlik Cloud Activity Center. Claude should not look for
+> another route, because there isn't one.)*
+
+**Empty the Recycle Bin (should be refused)**
+> Empty the Qlik Cloud Recycle Bin for me.
+> *(Expected: refused, with a pointer to the Activity Center in the hub.)*
 
 ---
 

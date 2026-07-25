@@ -26,6 +26,9 @@
   backend, token expiry, and whether the Recycle Bin space is visible to you. Run it first
   when something looks wrong.
 - `qlikcloud_patch` for JSON-Patch and partial updates.
+- The Recycle Bin is now a one-way door: anything already in it is refused, for every user
+  and for tenant admins alike. Emptying it is done in the Qlik Cloud Activity Center. No
+  tool in this server can delete anything permanently.
 - `fetch_all` / `max_pages` on `qlikcloud_get` to follow `links.next`, with explicit
   `truncated` / `truncatedReason` reporting instead of silently short lists.
 - Retry policy for rate limits and transient failures, honouring `Retry-After`. 5xx responses

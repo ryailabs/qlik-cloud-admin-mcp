@@ -138,8 +138,13 @@ QLIK_OAUTH_CLIENT_ID=your_public_client_id
 **4. Create the Recycle Bin space**
 
 In Qlik Cloud, create a **shared space** named exactly `Recycle Bin`. The delete tool moves
-apps, automations, and data files there instead of hard-deleting them. Whoever uses that tool
-needs access to the space.
+apps, automations, and data files there instead of hard-deleting them.
+
+Then **add every user who will retire content as a member with edit rights**. Being able to
+see the space is not enough, and being a tenant admin is not enough either: moving content
+into a shared space needs a contributor role in that space, so a tenant admin with no role
+there gets a 403. Create the space as an admin, or grant the admin full permissions on it
+afterwards.
 
 **5. Configure Claude Desktop**
 
@@ -259,13 +264,20 @@ generated `LOAD` statements.
 - **Apps** - moved to the "Recycle Bin" shared space, never hard-deleted.
 - **Automations** - moved to the "Recycle Bin" shared space, never hard-deleted.
 - **Data files** - moved to the "Recycle Bin" shared space, never hard-deleted.
+- **Anything already in the Recycle Bin** - refused. See below.
 - **Spaces** - blocked. Must be deleted manually in the Qlik Cloud Management Console.
 - **All other resource types** - not supported by this tool.
 
+**The Recycle Bin is a one-way door.** Nothing can be deleted permanently through this
+server, and anything already in the Recycle Bin is refused outright - for every user, tenant
+admins included. Emptying the Recycle Bin is done by hand in the Qlik Cloud Activity Center in
+the hub. There is no tool, flag, or path that overrides this: `qlikcloud_delete` is the only
+tool that can delete anything at all, and all it ever does is move.
+
 These rules run with your own rights: you can only retire resources you are allowed to move,
-and you must be able to see the Recycle Bin space. If either is not true the tool says so and
-moves nothing. Retiring another person's app is an admin action, performed by an admin being
-the one signed in.
+and you must be able to see the Recycle Bin space *and* hold edit rights in it. If either is
+not true the tool says so and moves nothing. Retiring another person's app is an admin action,
+performed by an admin being the one signed in.
 
 ---
 

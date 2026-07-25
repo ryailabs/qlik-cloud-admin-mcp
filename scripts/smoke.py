@@ -175,22 +175,29 @@ async def main(argv: list[str]) -> int:
                     f"POST {posted.status}, {len(versions)} version(s) listed",
                 )
 
+                retired = False
                 if match:
-                    await client.put(
-                        f"/api/v1/apps/{app_id}/space",
-                        json_body={"spaceId": match[0]["id"]},
-                    )
-                    step("app retired to the Recycle Bin", True, f"{name} ({app_id})")
-                else:
-                    # Nowhere to retire it to, so remove it rather than leave litter
-                    # on the tenant. Safe: this app was created seconds ago by this
-                    # script and has never held anything.
+                    try:
+                        await client.put(
+                            f"/api/v1/apps/{app_id}/space",
+                            json_body={"spaceId": match[0]["id"]},
+                        )
+                        retired = True
+                        step("app retired to the Recycle Bin", True, f"{name} ({app_id})")
+                    except QlikError as exc:
+                        # Seeing the space is not the same as being allowed to put
+                        # content in it: retiring needs a contributor role there.
+                        step(
+                            "app retired to the Recycle Bin",
+                            False,
+                            f"{exc}\n       You can see the Recycle Bin but cannot move "
+                            f"content into it. Check your role in space {match[0]['id']}.",
+                        )
+                if not retired:
+                    # Never leave the throwaway app behind, whatever went wrong.
+                    # Safe: created seconds ago by this script, never held anything.
                     await client.delete(f"/api/v1/apps/{app_id}")
-                    step(
-                        "no Recycle Bin, so the test app was deleted instead",
-                        True,
-                        f"{name} ({app_id})",
-                    )
+                    print(f"       cleaned up the test app {app_id}")
 
         # 10. Sign out, checking server-side revocation.
         if args.logout:

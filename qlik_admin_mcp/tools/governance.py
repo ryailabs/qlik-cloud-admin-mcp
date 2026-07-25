@@ -44,6 +44,12 @@ def register(
           Qlik Cloud Management Console.
         - All other resource types: not supported by this tool.
 
+        Nothing can be deleted permanently through this server. Anything already in
+        the Recycle Bin is refused outright — for every user, tenant admins included.
+        Emptying the Recycle Bin is done by hand in the Qlik Cloud Activity Center in
+        the hub. Do not look for another route: there is none, and offering one would
+        be wrong.
+
         IMPORTANT: Before calling this tool, tell the user exactly what will be
         deleted and wait for explicit confirmation.
 
@@ -72,6 +78,18 @@ def register(
                 return str(exc)
             except QlikError as exc:
                 return format_error(exc)
+
+            # Nothing already retired may be touched again. Without this the call
+            # would "move" the resource to the space it is already in and report
+            # success, which reads as if something had been deleted.
+            if await _is_in_recycle_bin(client, resource_type, resource_id, space_id):
+                return (
+                    f"Blocked: '{name}' ({resource_id}) is already in "
+                    f"'{RECYCLE_BIN_NAME}'. Nothing in the Recycle Bin can be deleted "
+                    "through this server — not by any user, and not by tenant admins "
+                    "either. Permanent deletion is done by hand in the Qlik Cloud "
+                    "Activity Center in the hub. Nothing was changed."
+                )
 
             try:
                 await _move_to_recycle_bin(client, resource_type, resource_id, space_id)
@@ -134,6 +152,34 @@ async def _resolve_name(client: QlikClient, resource_id: str, resource_type: str
     if items and isinstance(items[0], dict):
         return str(items[0].get("name") or resource_id)
     return resource_id
+
+
+async def _is_in_recycle_bin(
+    client: QlikClient, resource_type: str, resource_id: str, bin_space_id: str
+) -> bool:
+    """Is this resource already retired?
+
+    Apps are asked directly, because an app in a personal space does not appear in
+    `/api/v1/items` at all. A lookup failure returns False: refusing a legitimate
+    retire because of a failed probe would be worse than the duplicate move this
+    check exists to prevent, and the move itself is idempotent.
+    """
+    try:
+        if resource_type == "app":
+            response = await client.get(f"/api/v1/apps/{resource_id}")
+            attributes = (response.json or {}).get("attributes") or {}
+            return str(attributes.get("spaceId") or "") == bin_space_id
+
+        response = await client.get(
+            "/api/v1/items",
+            params=[("resourceId", resource_id), ("resourceType", resource_type)],
+        )
+        items = response.data
+        if items and isinstance(items[0], dict):
+            return str(items[0].get("spaceId") or "") == bin_space_id
+    except QlikError as exc:
+        log.debug("recycle-bin membership check failed for %s: %s", resource_id, exc)
+    return False
 
 
 async def _find_recycle_bin(client: QlikClient) -> str:
