@@ -32,9 +32,18 @@ back to asking them to paste a data model in by hand before you have tried the c
 
 ## Stage 1 — Triage (fast, read-only, no confirmation needed)
 
-One call does most of it: `qlikcloud_get("/api/v1/apps/{id}/data/metadata")` returns every table
-and every field with cardinality, tags, source tables and comments. See
-`references/api-recipes.md` for exact paths and the response shape.
+**If Qlik's own MCP server is connected, get the inventory from it.** One `describe_app` call
+returns the tables and fields, and re-deriving that here would spend several calls to arrive
+where you already are. Use it, then spend your calls on Stage 2, which is the part it cannot do.
+
+Only when Qlik's server is absent — or when it returns nothing, which is what a QlikView
+document or a Data-Manager-locked app does — fall back to
+`qlikcloud_get("/api/v1/apps/{id}/data/metadata")`. That returns every table and every field with
+cardinality, tags, source tables and comments in a single call. See `references/api-recipes.md`
+for the response shape.
+
+Either way, **do not stop at the inventory**. Restating the field list is not archaeology, and
+the user can already get it from Qlik. What follows is the value:
 
 Report, in this order:
 
@@ -126,13 +135,21 @@ Publish it as an artifact when the user wants something shareable.
 
 ## Working alongside Qlik's own MCP server
 
-If both are connected, prefer **Qlik's** tools for analytics and authoring — searching, listing
-sheets, building charts, dataset profiling, selections, and glossary term CRUD. Prefer **this**
-server for understanding a model, decoding names, and metadata writeback.
+If both are connected, prefer **Qlik's** tools for anything about what the app *contains* —
+`describe_app`, listing fields and sheets, building charts, dataset profiling, selections,
+glossary term CRUD. They are one call where this server would take several, and duplicating them
+wastes the user's time and tokens.
 
-Concretely: use Qlik's `qlik_get_fields` to list fields; come here to find out what they *mean*.
-Where a workflow ends in creating glossary terms, propose the terms here and let Qlik's server
-create them.
+Prefer **this** server for what the app *means*: evidence that lives outside the app. Lineage
+SQL naming the real source column, a glossary `abbreviation` that decodes a short name, a data
+product describing what a dataset is, a semantic type or quality rule from Data Integration.
+Fusing those, ranking them by tier, and refusing when they run out is the work Qlik's tools do
+not do.
+
+The division in one line: **Qlik's server describes the app, this one explains it.** So do not
+re-derive the field list here, and do not stop once you have it — a restated inventory is the one
+answer the user could already get without you. Where a workflow ends in creating glossary terms,
+propose the terms here and let Qlik's server create them.
 
 ## References
 
